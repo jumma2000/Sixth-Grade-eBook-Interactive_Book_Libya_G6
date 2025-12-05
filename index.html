@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English for Libya - 6th Grade Interactive Book</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Cairo for Arabic, Roboto for English -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f9ff; /* Light Cyan/Blue background matching the book cover */
+            overflow-x: hidden;
+        }
+        .en-text {
+            font-family: 'Roboto', sans-serif;
+            direction: ltr;
+        }
+        /* Card Animation */
+        .fade-in-right {
+            animation: fadeInRight 0.5s ease-out forwards;
+        }
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0ea5e9;
+            border-radius: 4px;
+        }
+        /* Tooltip style */
+        #translation-tooltip {
+            position: absolute;
+            background-color: #f0f9ff; /* Light blue background */
+            color: #164e63; /* Dark cyan text */
+            padding: 10px 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            transform: translateY(10px);
+            border: 2px solid #06b6d4; /* Cyan border */
+            text-align: center;
+        }
+        #translation-tooltip.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <nav class="bg-cyan-600 text-white shadow-lg p-4 sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-book-open text-2xl text-yellow-300"></i>
+                <h1 class="text-lg md:text-xl font-bold">English for Libya <span class="text-xs bg-yellow-400 text-cyan-900 px-2 py-1 rounded-full mr-1">6th Grade</span></h1>
+            </div>
+            <div class="text-sm bg-white/20 px-3 py-1 rounded-full">
+                <i class="fas fa-calendar-alt ml-1"></i> 2025
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="app-container" class="flex-grow container mx-auto p-4 flex flex-col items-center justify-center">
+        <!-- Dynamic Content Injected Here -->
+    </main>
+
+    <!-- Translation Tooltip Element -->
+    <div id="translation-tooltip" class="font-['Cairo'] text-base"></div>
+
+    <!-- Footer Controls -->
+    <footer class="bg-white border-t border-gray-200 p-4 fixed bottom-0 w-full shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] z-40">
+        <div class="container mx-auto flex justify-between items-center max-w-4xl">
+            <button onclick="navigate('prev')" id="btn-prev" class="bg-gray-200 text-gray-600 hover:bg-gray-300 px-4 md:px-6 py-2 rounded-full font-bold transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-sm md:text-base">
+                <i class="fas fa-arrow-right"></i> السابق
+            </button>
+            
+            <div class="text-center flex-grow px-4">
+                <span id="page-indicator" class="text-cyan-700 font-bold text-sm md:text-lg block mb-1"></span>
+                <div class="w-full max-w-[150px] h-2 bg-gray-200 rounded-full mx-auto overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <button onclick="navigate('next')" id="btn-next" class="bg-cyan-600 text-white hover:bg-cyan-700 px-4 md:px-6 py-2 rounded-full font-bold transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg hover:shadow-cyan-500/50 text-sm md:text-base">
+                التالي <i class="fas fa-arrow-left"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Spacer for fixed footer -->
+    <div class="h-24"></div>
+
+    <!-- Data & Logic -->
+    <script>
+        // --- Word Dictionary for Translation Feature ---
+        const wordDictionary = {
+            "my": "ضمير ملكية (لي)",
+            "father's": "الأب (صيغة ملكية)",
+            "father": "الأب",
+            "mother's": "الأم (صيغة ملكية)",
+            "mother": "الأم",
+            "sister": "الأخت",
+            "brother": "الأخ",
+            "uncle": "العم / الخال",
+            "aunt": "العمة / الخالة",
+            "cousins": "أبناء / بنات العم أو الخال",
+            "grandfather": "الجد",
+            "grandmother": "الجدة",
+            "works": "يعمل",
+            "work": "يعمل",
+            "hospital": "مستشفى",
+            "teacher": "معلم / أستاذ",
+            "farmer": "مزارع",
+            "doctor": "طبيب",
+            "builder": "عامل بناء",
+            "programmer": "مبرمج",
+            "office": "مكتب",
+            "farm": "مزرعة",
+            "daily": "يومي",
+            "routine": "روتين / برنامج يومي",
+            "morning": "الصباح",
+            "first": "أولاً / الأول",
+            "get": "يستيقظ (ضمنياً)",
+            "up": "أعلى (ضمنياً)",
+            "go": "يذهب",
+            "bed": "سرير",
+            "have": "يتناول / يملك",
+            "dinner": "العشاء",
+            "watch": "يشاهد",
+            "tv": "تلفاز",
+            "fireman": "رجل إطفاء",
+            "dangerous": "خطير",
+            "opposite": "عكس / ضد",
+            "younger": "أصغر سناً",
+            "older": "أكبر سناً",
+            "designs": "يصمم",
+            "buildings": "مباني",
+            "architect": "مهندس معماري",
+            "pilot": "طيار",
+            "uniform": "زي رسمي",
+            "window": "نافذة",
+            "material": "مادة / خامة",
+            "made": "مصنوع",
+            "glass": "زجاج",
+            "t-shirt": "قميص تي شيرت",
+            "cotton": "قطن",
+            "easy": "سهل",
+            "bend": "يثني / يلوي",
+            "flexible": "مرن",
+            "road": "طريق",
+            "school": "مدرسة",
+            "bus": "حافلة",
+            "driver": "سائق",
+            "usually": "عادة",
+            "every": "كل",
+            "children": "أطفال",
+            "cousin": "ابن العم/الخال",
+            "at": "في (حرف جر للمنزل)",
+            "six": "السادسة (6)",
+            "o'clock": "تماماً",
+            "wants": "يريد",
+            "be": "يكون",
+            "wear": "يرتدي",
+            "blue": "أزرق",
+            "which": "أي / الذي",
+            "engineer": "مهندس",
+            "mechanic": "ميكانيكي",
+            "baker": "خباز",
+            "red": "أحمر",
+            "green": "أخضر",
+            "white": "أبيض",
+            "wood": "خشب",
+            "metal": "معدن",
+            "paper": "ورق",
+            "leather": "جلد",
+            "denim": "دنيم (قماش الجينز)",
+            "rubber": "مطاط",
+            "hard": "صلب",
+            "smooth": "ناعم",
+            "rough": "خشن",
+            "has": "لديه / يملك",
+            // New Unit 1 & 2 terms
+            "chef": "طاهي / رئيس طهاة",
+            "nurse": "ممرضة",
+            "waiter": "نادل / مضيف",
+            "housewife": "ربة منزل",
+            "oil": "نفط / زيت",
+            "refinery": "مصفاة",
+            "oil refinery": "مصفاة نفط",
+            "restaurant": "مطعم",
+            "big": "كبير",
+            "home": "منزل",
+            "roads": "طرق",
+            "drives": "يقود",
+            "bus": "حافلة",
+            "twins": "توأم",
+            "age": "عمر",
+            "same": "نفس / مماثل",
+            "near": "قريب",
+            "Tripoli": "طرابلس (اسم مدينة)",
+            "am": "أكون",
+            "twelve": "اثنا عشر (12)",
+            "thirteen": "ثلاثة عشر (13)",
+            "six": "ستة (6)",
+            "just": "للأتو / للتو",
+            "started": "بدأ",
+            "learn": "يتعلم",
+            "helps": "يساعد",
+            "building": "مبنى / موقع بناء (ضمنياً)",
+            "site": "موقع"
+        };
+
+
+        // --- Data Structure (Enhanced with more Unit 1 content) ---
+        const bookData = [
+            {
+                id: 'cover',
+                template: 'cover',
+                title: 'صفحة الغلاف',
+                content: {
+                    mainTitle: 'English for Libya',
+                    subTitle: 'Primary 6 - Pupil\'s Book',
+                    badge: '21st Century',
+                    term: 'First Term 2025',
+                    author: 'إعداد: جمعة على عبد الرحمن ',
+                    // supervisor: 'إشراف: مكتب التفتيش التربوي',
+                    whatsapp: '218911313949', // Replace with real number
+                    phone: '218911313949'    // Replace with real number
+                }
+            },
+            {
+                id: 'index',
+                template: 'index',
+                title: 'الفهرس',
+                units: [
+                    // Unit 1 is now extensively covered
+                    { num: 1, title: 'Family and Work', desc: 'My Family, Jobs, Daily Routine, Prepositions', active: true },
+                    { num: 2, title: 'What is it?', desc: 'Materials and Objects, Adjectives', active: true },
+                    { num: 3, title: 'Health and Fitness', desc: 'Healthy habits', active: false },
+                    { num: 4, title: 'Revision (1)', desc: 'Review of units 1-3', active: false },
+                ]
+            },
+            
+            // --- Unit 1: Lesson 1 (Family and Reading Comprehension - New/Enhanced) ---
+            {
+                id: 'q1_l1_1',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 1: My Family (Anwer\'s Text)',
+                question: 'How old is Anwer?',
+                options: ['six', 'thirteen', 'twelve', 'ten'],
+                correctIndex: 2,
+                feedback: "That is correct! Anwer says, 'I am 12.'",
+                imageIcon: 'fa-user-circle' 
+            },
+            {
+                id: 'q1_l1_2',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 1: My Family (Anwer\'s Text)',
+                question: 'Anwer\'s sister, Dania, is ........... than him.',
+                options: ['younger', 'the same age', 'older', 'smaller'],
+                correctIndex: 2,
+                feedback: 'Correct! Dania is 13, and Anwer is 12, so she is older than him.',
+                imageIcon: 'fa-arrow-up' 
+            },
+            {
+                id: 'q1_l1_3',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 1: My Family',
+                question: 'My mother\'s sister is my .........',
+                options: ['Grandmother', 'Sister', 'Cousin', 'Aunt'],
+                correctIndex: 3,
+                feedback: "That's right! Your mother's sister is your aunt.",
+                imageIcon: 'fa-female'
+            },
+            {
+                id: 'q1_l1_4',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 1: My Family (Anwer\'s Text)',
+                question: 'Anwer\'s cousins, Taher and Hiba, are .........',
+                options: ['brothers', 'sisters', 'twins', 'older'],
+                correctIndex: 2,
+                feedback: "Excellent! The text says they are twins, meaning they are the same age.",
+                imageIcon: 'fa-users'
+            },
+            
+            // --- Unit 1: Lesson 2 (Jobs - Enhanced) ---
+            {
+                id: 'q1_l2_1',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 2: Jobs',
+                question: 'Who serves people food and drinks in a restaurant?',
+                options: ['Chef', 'Waiter', 'Shop assistant', 'Housewife'],
+                correctIndex: 1,
+                feedback: 'Correct! A waiter serves the food.',
+                imageIcon: 'fa-mug-hot'
+            },
+            {
+                id: 'q1_l2_2',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 2: Jobs',
+                question: 'A ......... takes care of sick people in a hospital.',
+                options: ['Doctor', 'Nurse', 'Engineer', 'Waitress'],
+                correctIndex: 1, // Focusing on nurse as it's a dedicated job in the book image
+                feedback: 'Excellent! A nurse works in a hospital and cares for patients.',
+                imageIcon: 'fa-user-nurse'
+            },
+            {
+                id: 'q1_l2_3',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 2: Jobs',
+                question: 'Someone who helps customers in a shop is a .........',
+                options: ['Teacher', 'Shop assistant', 'Farmer', 'Doctor'],
+                correctIndex: 1,
+                feedback: 'Good job! A shop assistant helps customers find what they need.',
+                imageIcon: 'fa-cash-register'
+            },
+            
+            // --- Unit 1: Lesson 3 (Where do they work? - Prepositions Focus - New) ---
+            {
+                id: 'q1_l3_1',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 3: Where do they work? (Prepositions)',
+                question: 'My uncle is a chef. He works ......... a big restaurant.',
+                options: ['on', 'at', 'in', 'with'],
+                correctIndex: 2,
+                feedback: "That's right! We use 'in' for closed places like restaurants and offices.",
+                imageIcon: 'fa-utensils'
+            },
+            {
+                id: 'q1_l3_2',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 3: Where do they work? (Prepositions)',
+                question: 'Anwer\'s grandfather is a farmer. He works ......... a farm.',
+                options: ['in', 'at', 'on', 'with'],
+                correctIndex: 2,
+                feedback: "Correct! We use 'on' with farms.",
+                imageIcon: 'fa-tractor'
+            },
+            {
+                id: 'q1_l3_3',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 3: Where do they work? (Prepositions)',
+                question: 'A bus driver works ......... the roads.',
+                options: ['at', 'in', 'on', 'near'],
+                correctIndex: 2,
+                feedback: "Excellent! We use 'on' when talking about roads.",
+                imageIcon: 'fa-bus'
+            },
+            {
+                id: 'q1_l3_4',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 3: Where do they work? (Prepositions)',
+                question: 'A housewife works ......... home.',
+                options: ['in', 'on', 'at', 'near'],
+                correctIndex: 2,
+                feedback: "Good job! We usually use 'at' home.",
+                imageIcon: 'fa-house-user'
+            },
+            {
+                id: 'q1_l3_5',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 3: Where do they work? (Prepositions)',
+                question: 'Who works in an oil refinery?',
+                options: ['Farmer', 'Housewife', 'Engineer', 'Teacher'],
+                correctIndex: 2,
+                feedback: "Correct! An engineer or worker in the oil industry works in an oil refinery.",
+                imageIcon: 'fa-industry'
+            },
+
+            // --- Existing Unit 1 & 2 Questions (Kept for continuity) ---
+            {
+                id: 'q1_l4_1',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 4: Daily Routine',
+                question: 'What do you do first in the morning?',
+                options: ['go to bed', 'get up', 'have dinner', 'watch TV'],
+                correctIndex: 1,
+                feedback: 'Excellent! The first thing you do in the morning is get up.',
+                imageIcon: 'fa-clock'
+            },
+            {
+                id: 'q1_l5_1',
+                template: 'quiz',
+                unit: 'Unit 1: Family and Work',
+                lesson: 'Lesson 5: My Favourite Job',
+                question: 'A fireman has a very ......... job.',
+                options: ['boring', 'dangerous', 'easy', 'relaxing'],
+                correctIndex: 1,
+                feedback: "That's right! Firefighters have a dangerous job because they deal with fires.",
+                imageIcon: 'fa-fire-extinguisher'
+            },
+            {
+                id: 'q2_l1_1',
+                template: 'quiz',
+                unit: 'Unit 2: What is it?',
+                lesson: 'Lesson 1: Materials',
+                question: 'Which material is a window usually made of?',
+                options: ['Wood', 'Metal', 'Glass', 'Paper'],
+                correctIndex: 2,
+                feedback: 'Correct! Windows are usually made of glass.',
+                imageIcon: 'fa-gem'
+            },
+            
+            // --- End Page (Moved to the end) ---
+            {
+                id: 'end',
+                template: 'end',
+                title: 'نهاية الأسئلة',
+                content: 'أحسنت! لقد أكملت مراجعة شاملة للوحدة الأولى وبدأت مراجعة الوحدة الثانية.'
+            }
+        ];
+
+        // --- State Management ---
+        let currentIndex = 0;
+        let score = 0;
+        const appContainer = document.getElementById('app-container');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const pageIndicator = document.getElementById('page-indicator');
+        const progressBar = document.getElementById('progress-bar');
+        const translationTooltip = document.getElementById('translation-tooltip');
+        let quizAnswered = false; // Flag to prevent translation interaction after answering
+
+        // --- Text to Speech ---
+        function speak(text, isArabic = false) {
+            window.speechSynthesis.cancel(); // Stop previous audio
+            const utterance = new SpeechSynthesisUtterance(text);
+            // Detect language or force based on param
+            if (isArabic) {
+                 utterance.lang = 'ar-SA';
+            } else {
+                 utterance.lang = 'en-GB'; // British accent preferred for Libyan curriculum
+            }
+            utterance.rate = 0.9; // Slightly slower for students
+            utterance.pitch = 1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- Translation Logic ---
+
+        /**
+         * Wraps English words with a span for click and translation.
+         * @param {string} text 
+         * @returns {string} HTML string with wrapped words.
+         */
+        function wrapWordsForTranslation(text) {
+            // Regex to split words while keeping punctuation separate
+            const words = text.split(/(\s+|[.,?!'"])/g).filter(w => w.length > 0);
+
+            return words.map(word => {
+                // Clean word for dictionary lookup: lowercase and remove trailing punctuation/possessives
+                const cleanWord = word.toLowerCase().replace(/['".,?!;:]$/, '').replace(/'s$/, '');
+                
+                // Only wrap words that are letters/numbers (or possessive form ending in 's)
+                if (/[a-zA-Z]/.test(cleanWord) && cleanWord.length > 0) {
+                    // Use the clean word as the data attribute for lookup
+                    return `<span class="word-to-translate cursor-pointer text-cyan-700 font-bold border-b border-dashed border-cyan-400 hover:text-cyan-900 transition" data-word="${cleanWord}">${word}</span>`;
+                }
+                return word; // Return punctuation or spaces as is
+            }).join('');
+        }
+
+        /**
+         * Shows the translation tooltip next to the clicked word.
+         * @param {Event} event 
+         */
+        function showTranslation(event) {
+            if (quizAnswered) return; // Disable translation after answering
+
+            const target = event.target;
+            if (!target.classList.contains('word-to-translate')) return;
+
+            const word = target.dataset.word;
+            const translation = wordDictionary[word];
+
+            if (translation) {
+                translationTooltip.textContent = translation;
+                translationTooltip.classList.add('show');
+
+                // Position the tooltip near the clicked element
+                const rect = target.getBoundingClientRect();
+                const tooltipWidth = translationTooltip.offsetWidth;
+                const tooltipHeight = translationTooltip.offsetHeight;
+
+                // Center horizontally relative to the word, but stay inside viewport
+                let x = rect.left + (rect.width / 2) - (tooltipWidth / 2);
+                x = Math.max(10, Math.min(window.innerWidth - tooltipWidth - 10, x)); // Clamp X within bounds
+
+                // Position above the word
+                let y = rect.top - tooltipHeight - 10;
+                
+                // If not enough space above, position below
+                if (y < 0) {
+                    y = rect.bottom + 10;
+                }
+
+                translationTooltip.style.left = `${x}px`;
+                translationTooltip.style.top = `${y + window.scrollY}px`;
+            } else {
+                translationTooltip.textContent = `لا توجد ترجمة لـ "${word}"`;
+                translationTooltip.classList.add('show');
+            }
+            
+            // Hide tooltip after a delay (e.g., 2 seconds)
+            setTimeout(() => {
+                translationTooltip.classList.remove('show');
+            }, 2500);
+        }
+
+        // --- Rendering Logic ---
+        function renderPage() {
+            const page = bookData[currentIndex];
+            let html = '';
+            quizAnswered = false; // Reset answer status for new page
+            translationTooltip.classList.remove('show'); // Hide any active tooltip
+
+            // Fade animation wrapper
+            const wrapperStart = `<div class="w-full max-w-4xl fade-in-right">`;
+            const wrapperEnd = `</div>`;
+
+            if (page.template === 'cover') {
+                html = `
+                    <div class="bg-white rounded-3xl shadow-2xl overflow-hidden text-center relative border-4 border-cyan-500">
+                        <div class="bg-cyan-600 text-white p-8 relative overflow-hidden">
+                             <!-- Decorative Patterns -->
+                            <div class="absolute top-0 left-0 w-full h-full opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                            
+                            <div class="relative z-10 flex flex-col items-center">
+                                <span class="bg-yellow-400 text-cyan-900 font-bold px-3 py-1 rounded-full text-sm mb-4 transform -rotate-2 shadow-md">${page.content.badge}</span>
+                                <i class="fas fa-user-astronaut text-7xl mb-4 text-white animate-bounce drop-shadow-lg"></i>
+                                <h2 class="text-3xl md:text-5xl font-extrabold mb-2 font-['Roboto'] tracking-wide drop-shadow-md">${page.content.mainTitle}</h2>
+                                <h3 class="text-xl md:text-2xl font-bold bg-white text-cyan-700 inline-block px-6 py-2 rounded-lg shadow-md mt-2">${page.content.subTitle}</h3>
+                            </div>
+                        </div>
+                        <div class="p-8 space-y-6">
+                            <h4 class="text-2xl font-bold text-gray-700 border-b-2 border-yellow-200 inline-block pb-2">${page.content.term}</h4>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-600 text-lg bg-gray-50 p-4 rounded-xl">
+                                <p class="flex items-center justify-center gap-2"><i class="fas fa-pen-nib text-cyan-600"></i> ${page.content.author}</p>
+                                <p class="flex items-center justify-center gap-2"><i class="fas fa-clipboard-check text-cyan-600"></i> ${page.content.supervisor}</p>
+                            </div>
+                            
+                            <div class="my-6 pt-2">
+                                <p class="mb-4 text-gray-500 font-bold text-sm">تواصل مباشرة</p>
+                                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                                    <a href="https://wa.me/${page.content.whatsapp}" target="_blank" class="flex items-center justify-center gap-2 bg-green-500 text-white px-6 py-3 rounded-xl font-bold hover:bg-green-600 transition shadow-lg hover:-translate-y-1">
+                                        <i class="fab fa-whatsapp text-2xl"></i> واتساب
+                                    </a>
+                                    <a href="tel:${page.content.phone}" class="flex items-center justify-center gap-2 bg-cyan-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-cyan-700 transition shadow-lg hover:-translate-y-1">
+                                        <i class="fas fa-phone-alt text-xl"></i> اتصال
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (page.template === 'index') {
+                const listItems = page.units.map(u => `
+                    <div class="flex items-center bg-white p-4 rounded-xl shadow-sm border-r-4 ${u.active ? 'border-cyan-500 bg-cyan-50' : 'border-gray-200 opacity-60'} mb-3 transition hover:shadow-md">
+                        <div class="${u.active ? 'bg-cyan-500 text-white' : 'bg-gray-200 text-gray-500'} w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl ml-4 font-['Roboto'] shadow-sm">${u.num}</div>
+                        <div class="text-right flex-grow">
+                            <h3 class="font-bold text-lg font-['Roboto'] ${u.active ? 'text-cyan-800' : 'text-gray-500'}">${u.title}</h3>
+                            <p class="text-sm text-gray-500 font-['Cairo']">${u.desc}</p>
+                        </div>
+                        ${u.active ? '<i class="fas fa-chevron-left text-cyan-500"></i>' : '<i class="fas fa-lock text-gray-300"></i>'}
+                    </div>
+                `).join('');
+
+                html = `
+                    <div class="bg-white p-6 md:p-8 rounded-3xl shadow-xl w-full max-w-2xl mx-auto border border-gray-100">
+                        <h2 class="text-3xl font-bold text-cyan-700 mb-6 border-b-2 border-yellow-400 pb-2 inline-flex items-center gap-3">
+                            <i class="fas fa-list-ul text-yellow-500"></i> فهرس الكتاب
+                        </h2>
+                        <div class="space-y-2">
+                            ${listItems}
+                        </div>
+                    </div>
+                `;
+            } else if (page.template === 'quiz') {
+                // Apply translation wrapping to options
+                const optionsHtml = page.options.map((opt, idx) => `
+                    <button onclick="checkAnswer(${idx}, ${page.correctIndex}, &quot;${page.feedback.replace(/"/g, '\\"')}&quot;)" 
+                            id="opt-${idx}" 
+                            class="option-btn w-full text-left font-['Roboto'] text-lg md:text-xl bg-gray-50 hover:bg-cyan-50 border-2 border-gray-200 hover:border-cyan-400 p-4 rounded-xl transition-all duration-200 flex items-center justify-between group shadow-sm">
+                        <span class="flex items-center gap-3 w-full">
+                            <span class="bg-white border border-gray-300 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-gray-500 group-hover:bg-cyan-500 group-hover:text-white transition shadow-sm">${String.fromCharCode(65+idx)}</span>
+                            <span class="en-text flex-grow">${wrapWordsForTranslation(opt)}</span>
+                        </span>
+                        <!-- Use &quot; for escaping quotes in JavaScript strings to avoid SyntaxError -->
+                        <i class="fas fa-volume-up text-gray-300 group-hover:text-cyan-500 hover:scale-110 transition p-2" onclick="event.stopPropagation(); speak(&quot;${opt.replace(/"/g, '\\"')}&quot;)"></i>
+                    </button>
+                `).join('');
+
+                // Apply translation wrapping to the question
+                const wrappedQuestion = wrapWordsForTranslation(page.question);
+
+                html = `
+                    <div class="bg-white p-6 md:p-10 rounded-3xl shadow-2xl w-full max-w-3xl relative border-t-8 border-cyan-500">
+                        <!-- Unit Label -->
+                        <div class="flex justify-between items-center mb-6">
+                            <span class="text-xs font-bold text-gray-400 font-['Roboto'] tracking-widest uppercase">Question ${currentIndex + 1 - 2}</span>
+                            <div class="bg-yellow-400 text-cyan-900 px-4 py-1 rounded-full font-bold font-['Roboto'] text-sm shadow-sm">
+                                ${page.unit}
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mb-8">
+                             <!-- Question Icon -->
+                            <div class="w-16 h-16 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4 cursor-pointer hover:bg-cyan-200 transition" onclick="speak(&quot;${page.question.replace(/"/g, '\\"')}&quot;)">
+                                <i class="fas ${page.imageIcon} text-3xl text-cyan-600"></i>
+                            </div>
+                            
+                            <h3 class="text-2xl md:text-3xl font-bold text-gray-800 leading-relaxed font-['Roboto'] cursor-pointer hover:text-cyan-700 transition" onclick="speak(&quot;${page.question.replace(/"/g, '\\"')}&quot;)">
+                                <span class="en-text">${wrappedQuestion}</span>
+                            </h3>
+                            <p class="text-gray-400 text-sm mt-2"><i class="fas fa-hand-pointer mr-1"></i> انقر على الكلمات الإنجليزية للترجمة</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${optionsHtml}
+                        </div>
+
+                        <div id="feedback-area" class="hidden mt-6 p-4 rounded-xl text-center text-lg font-bold animate-bounce font-['Roboto'] border-2"></div>
+                    </div>
+                `;
+            } else if (page.template === 'end') {
+                html = `
+                    <div class="bg-white p-10 rounded-3xl shadow-2xl text-center max-w-lg mx-auto border-4 border-yellow-400">
+                        <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+                            <i class="fas fa-trophy text-5xl text-yellow-500 drop-shadow-md"></i>
+                        </div>
+                        <h2 class="text-3xl font-bold text-gray-800 mb-4">${page.title}</h2>
+                        <p class="text-xl text-gray-600 mb-8 font-['Cairo']">${page.content}</p>
+                        
+                        <div class="flex justify-center gap-4">
+                            <button onclick="location.reload()" class="bg-cyan-600 text-white px-8 py-3 rounded-full font-bold hover:bg-cyan-700 transition shadow-lg flex items-center gap-2">
+                                <i class="fas fa-redo"></i> البداية
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            appContainer.innerHTML = wrapperStart + html + wrapperEnd;
+            updateControls();
+        }
+
+        // --- Logic Handlers ---
+        function checkAnswer(selectedIndex, correctIndex, feedbackText) {
+            quizAnswered = true; // Set flag to disable translation interaction
+            translationTooltip.classList.remove('show'); // Hide tooltip if visible
+            
+            // Disable all buttons
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.disabled = true);
+
+            const selectedBtn = document.getElementById(`opt-${selectedIndex}`);
+            const feedbackArea = document.getElementById('feedback-area');
+
+            if (selectedIndex === correctIndex) {
+                // Correct
+                selectedBtn.classList.remove('bg-gray-50', 'border-gray-200', 'hover:bg-cyan-50', 'hover:border-cyan-400');
+                selectedBtn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                selectedBtn.innerHTML = `
+                    <span class="flex items-center gap-3 w-full">
+                        <span class="bg-green-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"><i class="fas fa-check"></i></span>
+                        <span class="en-text flex-grow">${wrapWordsForTranslation(bookData[currentIndex].options[selectedIndex])}</span>
+                    </span>
+                `;
+                
+                feedbackArea.textContent = feedbackText;
+                feedbackArea.classList.remove('hidden');
+                feedbackArea.classList.add('bg-green-50', 'text-green-700', 'border-green-200');
+                
+                speak('Correct! ' + feedbackText);
+                score++;
+            } else {
+                // Wrong
+                selectedBtn.classList.remove('bg-gray-50', 'border-gray-200', 'hover:bg-cyan-50', 'hover:border-cyan-400');
+                selectedBtn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                 selectedBtn.innerHTML = `
+                    <span class="flex items-center gap-3 w-full">
+                        <span class="bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"><i class="fas fa-times"></i></span>
+                        <span class="en-text flex-grow">${wrapWordsForTranslation(bookData[currentIndex].options[selectedIndex])}</span>
+                    </span>
+                `;
+                
+                // Highlight correct one clearly
+                const correctBtn = document.getElementById(`opt-${correctIndex}`);
+                correctBtn.classList.remove('bg-gray-50', 'border-gray-200', 'hover:bg-cyan-50', 'hover:border-cyan-400');
+                correctBtn.classList.add('bg-green-200', 'border-green-700', 'ring-4', 'ring-green-400', 'shadow-xl'); // Added ring and shadow for emphasis
+                
+                feedbackArea.innerHTML = '<i class="fas fa-exclamation-triangle"></i> إجابة خاطئة. الإجابة الصحيحة تم تحديدها باللون الأخضر الغامق.';
+                feedbackArea.classList.remove('hidden');
+                feedbackArea.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+                
+                speak('Incorrect. The right answer is ' + bookData[currentIndex].options[correctIndex]);
+            }
+        }
+
+        function navigate(direction) {
+            if (direction === 'next' && currentIndex < bookData.length - 1) {
+                currentIndex++;
+            } else if (direction === 'prev' && currentIndex > 0) {
+                currentIndex--;
+            }
+            renderPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateControls() {
+            // Update Page Indicator
+            pageIndicator.textContent = `صفحة ${currentIndex + 1} من ${bookData.length}`;
+            
+            // Update Progress Bar
+            const progress = ((currentIndex + 1) / bookData.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Enable/Disable Buttons
+            btnPrev.disabled = currentIndex === 0;
+            btnNext.disabled = currentIndex === bookData.length - 1;
+        }
+
+        // Initialize and setup event delegation for translation
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPage();
+            // Use event delegation on the main app container for all word-to-translate clicks
+            appContainer.addEventListener('click', showTranslation);
+        });
+
+    </script>
+</body>
+</html>
